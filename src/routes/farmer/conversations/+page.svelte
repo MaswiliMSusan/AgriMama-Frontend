@@ -1,5 +1,6 @@
 
 <script>
+    import AgriMamaChatWidget from "#lib/components/AgriMamaChatWidget.svelte";
   import {
     Sprout, MessageCircle, RefreshCw, AlertCircle, CheckCircle2,
     ChevronRight, Send, MessageSquare, Clock, User
@@ -527,6 +528,8 @@
       {/if}
 
 </div>
+
+<AgriMamaChatWidget />
 
 <style>
 

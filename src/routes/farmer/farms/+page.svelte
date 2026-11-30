@@ -4,11 +4,16 @@
     RefreshCw, AlertCircle, CheckCircle2
   } from "lucide-svelte";
   import { getAuthState } from "#lib/stores/auth.svelte.js";
+  import AgriMamaChatWidget from "#lib/components/AgriMamaChatWidget.svelte";
   import { api } from "#lib/services/api.js";
 
   const auth = getAuthState();
 
   let farms = $state([]);
+  let selectedFarmId = $state("");
+  let cropCycles = $state([]);
+  let isLoadingCycles = $state(false);
+  let cropCyclesError = $state("");
   let isLoading = $state(true);
   let isSaving = $state(false);
   let errorMessage = $state("");
@@ -44,6 +49,49 @@
     } finally {
       isLoading = false;
     }
+  }
+
+  /** Load crop cycles belonging only to the selected farm. */
+  async function toggleFarm(farmId) {
+    if (selectedFarmId === farmId) {
+      selectedFarmId = "";
+      cropCycles = [];
+      cropCyclesError = "";
+      return;
+    }
+
+    selectedFarmId = farmId;
+    cropCycles = [];
+    cropCyclesError = "";
+    isLoadingCycles = true;
+
+    try {
+      const response = await api.get(`/farms/${encodeURIComponent(farmId)}/crop-cycles`);
+      // Guard against a slower previous request overwriting the newly selected farm.
+      if (selectedFarmId === farmId) {
+        cropCycles = Array.isArray(response?.cropCycles) ? response.cropCycles : [];
+      }
+    } catch (error) {
+      if (selectedFarmId === farmId) {
+        cropCyclesError = error instanceof Error
+          ? error.message
+          : "Could not load crops for this farm.";
+      }
+    } finally {
+      if (selectedFarmId === farmId) isLoadingCycles = false;
+    }
+  }
+
+  function titleCase(value) {
+    return String(value || "").replaceAll("_", " ").replace(/\\b\\w/g, (letter) => letter.toUpperCase());
+  }
+
+  function formatCropDate(value) {
+    if (!value) return "Date not available";
+    const date = new Date(`${value}T00:00:00`);
+    return Number.isNaN(date.getTime())
+      ? "Date not available"
+      : date.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   }
 
   async function handleCreateFarm(event) {
@@ -156,18 +204,80 @@
       {:else}
         <div class="farms-grid">
           {#each farms as farm (farm.id)}
-            <article class="farm-card">
-              <div class="farm-card-top"><div class="farm-icon"><Sprout size={22} /></div><span class="farm-status">Created</span></div>
+            <article
+              class="farm-card"
+              class:expanded={selectedFarmId === farm.id}
+              role="button"
+              tabindex="0"
+              aria-expanded={selectedFarmId === farm.id}
+              onclick={() => toggleFarm(farm.id)}
+              onkeydown={(event) => {
+                if (event.key === "Enter" || event.key === " ") {
+                  event.preventDefault();
+                  toggleFarm(farm.id);
+                }
+              }}
+            >
+              <div class="farm-card-top">
+                <div class="farm-icon"><Sprout size={22} /></div>
+                <span class="farm-status">{selectedFarmId === farm.id ? "Selected" : "Created"}</span>
+              </div>
               <h4>{farm.name || "Unnamed farm"}</h4>
               <div class="farm-detail"><Ruler size={16} /><span>{farm.sizeAcres ? `${Number(farm.sizeAcres).toLocaleString()} acres` : "Farm size not added"}</span></div>
               <div class="farm-detail"><MapPin size={16} /><span>{farm.latitude != null && farm.longitude != null ? `${formatCoordinate(farm.latitude)}, ${formatCoordinate(farm.longitude)}` : "Location coordinates not added"}</span></div>
-              <div class="farm-card-footer"><span>Added {farm.createdAt ? new Date(farm.createdAt).toLocaleDateString() : "Date unavailable"}</span><span>Manage crop cycles</span></div>
+              <div class="farm-card-footer">
+                <span>Added {farm.createdAt ? new Date(farm.createdAt).toLocaleDateString() : "Date unavailable"}</span>
+                <span>{selectedFarmId === farm.id ? "Hide crop cycles ↑" : "View crops and crop cycles →"}</span>
+              </div>
+
+              {#if selectedFarmId === farm.id}
+                <div class="farm-crops-panel" onclick={(event) => event.stopPropagation()}>
+                  <div class="farm-crops-heading">
+                    <div>
+                      <h5>Crops on this farm</h5>
+                      <p>Crop cycles registered under {farm.name || "this farm"}</p>
+                    </div>
+                    <a class="add-crop-link" href="/farmer/crop-cycles">Manage crops</a>
+                  </div>
+
+                  {#if isLoadingCycles}
+                    <div class="crop-loading"><RefreshCw size={17} class="spin" /> Loading this farm's crops...</div>
+                  {:else if cropCyclesError}
+                    <div class="crop-error">
+                      <AlertCircle size={16} />
+                      <span>{cropCyclesError}</span>
+                      <button type="button" class="retry-crops" onclick={() => toggleFarm(farm.id)}>Try again</button>
+                    </div>
+                  {:else if cropCycles.length === 0}
+                    <div class="no-crops">
+                      <Sprout size={20} />
+                      <div><strong>No crop cycles yet</strong><p>Add the crops being grown on this farm.</p></div>
+                    </div>
+                  {:else}
+                    <div class="farm-crop-list">
+                      {#each cropCycles as cycle (cycle.id)}
+                        <div class="farm-crop-row">
+                          <div class="crop-row-icon"><Sprout size={17} /></div>
+                          <div class="crop-row-info">
+                            <strong>{titleCase(cycle.crop)}</strong>
+                            <span>{cycle.variety || "Variety not specified"}</span>
+                            <small>Planted {formatCropDate(cycle.plantingDate)} · {cycle.currentStage ? titleCase(cycle.currentStage) : "Growth stage not recorded"}</small>
+                          </div>
+                          <span class:completed={cycle.status === "completed"} class="crop-status">{titleCase(cycle.status || "active")}</span>
+                        </div>
+                      {/each}
+                    </div>
+                  {/if}
+                </div>
+              {/if}
             </article>
           {/each}
         </div>
       {/if}
     </section>
 </div>
+
+<AgriMamaChatWidget />
 
 <style>
 
@@ -339,7 +449,48 @@
   }
   .refresh-button:disabled { opacity: .5; cursor: wait; }
   .farms-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
-  .farm-card { padding: 21px; }
+  .farm-card {
+    padding: 21px;
+    cursor: pointer;
+    transition: border-color .18s ease, box-shadow .18s ease;
+  }
+  .farm-card:hover, .farm-card:focus-visible, .farm-card.expanded {
+    border-color: #9bc5a2;
+    box-shadow: 0 4px 16px #173f2810;
+    outline: none;
+  }
+  .farm-crops-panel {
+    padding-top: 18px;
+    margin-top: 18px;
+    border-top: 1px solid #e8eee7;
+    cursor: default;
+  }
+  .farm-crops-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+  }
+  .farm-crops-heading h5 { margin: 0; color: #173f28; font-size: 14px; }
+  .farm-crops-heading p { margin: 4px 0 0; color: #718075; font-size: 12px; }
+  .add-crop-link { color: #28794b; font-size: 12px; font-weight: 700; text-decoration: none; white-space: nowrap; }
+  .add-crop-link:hover { text-decoration: underline; }
+  .farm-crop-list { display: grid; gap: 10px; }
+  .farm-crop-row { display: flex; align-items: center; gap: 10px; padding: 11px; border: 1px solid #edf1eb; border-radius: 9px; background: #fbfdfb; }
+  .crop-row-icon { display: grid; place-items: center; flex: 0 0 auto; width: 36px; height: 36px; border-radius: 9px; background: #edf6ee; color: #28794b; }
+  .crop-row-info { display: grid; min-width: 0; flex: 1; gap: 3px; }
+  .crop-row-info strong { color: #263b2d; font-size: 13px; }
+  .crop-row-info span { color: #526357; font-size: 12px; }
+  .crop-row-info small { color: #718075; font-size: 11px; line-height: 1.4; }
+  .crop-status { flex: 0 0 auto; padding: 5px 8px; border-radius: 20px; background: #edf7ee; color: #28794b; font-size: 10px; font-weight: 700; }
+  .crop-status.completed { background: #eef0f2; color: #526357; }
+  .crop-loading, .no-crops, .crop-error { display: flex; align-items: center; gap: 10px; padding: 13px; border-radius: 9px; background: #f7faf6; color: #526357; font-size: 12px; }
+  .no-crops { color: #28794b; }
+  .no-crops strong { color: #263b2d; font-size: 13px; }
+  .no-crops p { margin: 3px 0 0; color: #718075; }
+  .crop-error { flex-wrap: wrap; color: #a63f35; background: #fff5f3; }
+  .retry-crops { border: 0; background: transparent; color: #28794b; font: inherit; font-weight: 700; cursor: pointer; }
   .farm-card-top { display: flex; align-items: center; justify-content: space-between; }
   .farm-icon {
     display: grid;

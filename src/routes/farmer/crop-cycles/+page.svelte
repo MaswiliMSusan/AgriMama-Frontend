@@ -4,6 +4,7 @@
     AlertCircle, CheckCircle2, ChevronRight, CalendarDays, Wheat
   } from "lucide-svelte";
   import { getAuthState } from "#lib/stores/auth.svelte.js";
+  import AgriMamaChatWidget from "#lib/components/AgriMamaChatWidget.svelte";
   import { api } from "#lib/services/api.js";
 
   const auth = getAuthState();
@@ -275,6 +276,8 @@
         {/if}
       </section>
       <footer class="footer"><span>© {new Date().getFullYear()} AgriMama</span><span>Growing stronger farms together.</span></footer>
+
+<AgriMamaChatWidget />
 
 <style>
 

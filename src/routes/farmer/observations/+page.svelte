@@ -5,6 +5,7 @@
   } from "lucide-svelte";
   import { getAuthState } from "#lib/stores/auth.svelte.js";
   import { api } from "#lib/services/api.js";
+  import AgriMamaChatWidget from "#lib/components/AgriMamaChatWidget.svelte";
 
   const auth = getAuthState();
   let farms = $state([]);
@@ -160,6 +161,8 @@
         {/if}
       </section>
     </div>
+<AgriMamaChatWidget />
+
 <style>
 /* =========================================
    PAGE CONTENT

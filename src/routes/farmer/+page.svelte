@@ -12,6 +12,7 @@
   } from "lucide-svelte";
 
   import { getAuthState } from "#lib/stores/auth.svelte.js";
+  import AgriMamaChatWidget from "#lib/components/AgriMamaChatWidget.svelte";
 
   const auth = getAuthState();
 
@@ -24,11 +25,11 @@
   ];
 
   function openAssistant(question = "") {
-    const target = question
-      ? `/farmer/assistant?message=${encodeURIComponent(question)}`
-      : "/farmer/assistant";
-
-    window.location.href = target;
+    window.dispatchEvent(
+      new CustomEvent("agrimama:open-chat", {
+        detail: question ? { question } : {},
+      })
+    );
   }
 </script>
 
@@ -133,6 +134,7 @@
   </section>
 </div>
 
+<AgriMamaChatWidget />
 
 <style>
   :global(*) { box-sizing: border-box; }
