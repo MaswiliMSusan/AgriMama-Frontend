@@ -21,6 +21,8 @@
   let sending = $state(false);
   let errorMessage = $state("");
   let expandedTranslations = $state({});
+  let feedbackSaving = $state({});
+  let feedbackErrors = $state({});
   let nextMessageId = 0;
 
   const suggestedQuestions = [
@@ -34,6 +36,33 @@
 
   function toggleTranslation(messageId) {
     expandedTranslations[messageId] = !expandedTranslations[messageId];
+  }
+
+  async function rateAssistantResponse(message, rating) {
+    if (!message.serverMessageId || feedbackSaving[message.id]) return;
+
+    feedbackSaving[message.id] = true;
+    feedbackErrors[message.id] = "";
+
+    try {
+      const data = await api.post("/assistant/feedback", {
+        messageId: message.serverMessageId,
+        rating,
+      });
+
+      if (!data?.success) {
+        throw new Error(data?.error || "Your feedback could not be saved.");
+      }
+
+      messages = messages.map((item) =>
+        item.id === message.id ? { ...item, feedbackRating: data.rating } : item
+      );
+    } catch (error) {
+      feedbackErrors[message.id] =
+        error?.message || "Your feedback could not be saved. Please try again.";
+    } finally {
+      feedbackSaving[message.id] = false;
+    }
   }
 
   function startNewConversation() {
@@ -147,6 +176,7 @@
         ...messages,
         {
           id: ++nextMessageId,
+          serverMessageId: data.assistantMessageId || null,
           role: "assistant",
           text: data.message.assistant,
           translation: data.message.assistantTranslation || null,
@@ -271,6 +301,40 @@
                 {/if}
                 <p>{message.text}</p>
               </div>
+
+              {#if message.role === "assistant" && message.serverMessageId}
+                <div class="feedback-row" aria-label="Rate this AgriMama response">
+                  <span class="feedback-prompt">Was this helpful?</span>
+                  <button
+                    class:feedback-selected={message.feedbackRating === "thumbs_up"}
+                    class="feedback-button"
+                    type="button"
+                    aria-label="This response was helpful"
+                    aria-pressed={message.feedbackRating === "thumbs_up"}
+                    disabled={!!feedbackSaving[message.id]}
+                    onclick={() => rateAssistantResponse(message, "thumbs_up")}
+                  >
+                    👍 <span>Helpful</span>
+                  </button>
+                  <button
+                    class:feedback-selected={message.feedbackRating === "thumbs_down"}
+                    class="feedback-button"
+                    type="button"
+                    aria-label="This response was not helpful"
+                    aria-pressed={message.feedbackRating === "thumbs_down"}
+                    disabled={!!feedbackSaving[message.id]}
+                    onclick={() => rateAssistantResponse(message, "thumbs_down")}
+                  >
+                    👎 <span>Not helpful</span>
+                  </button>
+                  {#if message.feedbackRating}
+                    <span class="feedback-thanks">Thanks for your feedback</span>
+                  {/if}
+                </div>
+                {#if feedbackErrors[message.id]}
+                  <p class="feedback-error" role="alert">{feedbackErrors[message.id]}</p>
+                {/if}
+              {/if}
 
               {#if message.role === "assistant" && message.translation}
                 <div class="translation-area">
@@ -1154,4 +1218,62 @@
       line-height: 1.5;
     }
   }
+
+
+  .feedback-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 2px;
+    color: #829087;
+    font-size: 11px;
+  }
+
+  .feedback-prompt {
+    margin-right: 2px;
+  }
+
+  .feedback-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border: 1px solid #e3ebe3;
+    border-radius: 7px;
+    background: #fff;
+    color: #627467;
+    font: inherit;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, color 0.15s;
+  }
+
+  .feedback-button:hover:not(:disabled) {
+    border-color: #a9c8ae;
+    background: #f4f9f3;
+    color: #315b3c;
+  }
+
+  .feedback-button.feedback-selected {
+    border-color: #8fbd98;
+    background: #eaf5e9;
+    color: #28583a;
+  }
+
+  .feedback-button:disabled {
+    cursor: wait;
+    opacity: 0.65;
+  }
+
+  .feedback-thanks {
+    color: #4d8058;
+    font-size: 10px;
+  }
+
+  .feedback-error {
+    margin: 4px 0 0;
+    color: #b54747;
+    font-size: 11px;
+  }
+
 </style>
