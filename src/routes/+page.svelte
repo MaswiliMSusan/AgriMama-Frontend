@@ -122,6 +122,33 @@
     </section>
   </main>
 
+  <section class="partners" aria-labelledby="partners-heading">
+    <div class="partners-intro">
+      <span>GROWING TOGETHER</span>
+      <h2 id="partners-heading">Our Partners &amp; Supporters</h2>
+      <p>We are grateful to the organisations supporting our work and the communities we serve.</p>
+    </div>
+
+    <div class="partner-list">
+      <div class="partner-logo-card">
+        <img
+          src="/images/codeafrica.png"
+          alt="Code for Africa"
+          class="partner-logo code-for-africa-logo"
+          loading="lazy"
+        />
+      </div>
+      <div class="partner-logo-card">
+        <img
+          src="/images/A+Plus.jpg"
+          alt="A+ Alliance"
+          class="partner-logo alliance-logo"
+          loading="lazy"
+        />
+      </div>
+    </div>
+  </section>
+
   <footer class="footer">
     <span>AgriMama</span>
     <span>Growing knowledge. Growing opportunity.</span>
@@ -494,6 +521,79 @@
     line-height: 1.65;
   }
 
+  .partners {
+    width: min(1240px, calc(100% - 64px));
+    margin: 8px auto 0;
+    padding: 38px 0 42px;
+    display: grid;
+    grid-template-columns: .9fr 1.1fr;
+    align-items: center;
+    gap: 40px;
+    border-top: 1px solid #e4ebe3;
+  }
+
+  .partners-intro > span {
+    color: #7a966c;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+  }
+
+  .partners-intro h2 {
+    margin: 9px 0 7px;
+    color: #294432;
+    font-size: 22px;
+    letter-spacing: -.7px;
+    line-height: 1.2;
+  }
+
+  .partners-intro p {
+    max-width: 390px;
+    margin: 0;
+    color: #849087;
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  .partner-list {
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 28px;
+    min-height: 86px;
+    padding: 18px 24px;
+    border: 1px solid #e5ece3;
+    border-radius: 18px;
+    background: rgba(255,255,255,.62);
+  }
+
+  .partner-logo-card {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 112px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 18px;
+    border-radius: 14px;
+    background: #fff;
+  }
+
+  .partner-logo {
+    display: block;
+    width: 100%;
+    height: 96px;
+    object-fit: contain;
+  }
+
+  .code-for-africa-logo {
+    max-width: 245px;
+  }
+
+  .alliance-logo {
+    max-width: 270px;
+  }
+
   .footer {
     width: min(1240px, calc(100% - 64px));
     min-height: 58px;
@@ -585,6 +685,11 @@
 
     .benefits-intro {
       grid-column: 1 / -1;
+    }
+
+    .partners {
+      grid-template-columns: 1fr;
+      gap: 20px;
     }
   }
 
@@ -699,6 +804,38 @@
 
     .benefit p {
       max-width: 100%;
+    }
+
+    .partners {
+      width: calc(100% - 40px);
+      padding: 30px 0 32px;
+      gap: 17px;
+    }
+
+    .partners-intro h2 {
+      font-size: 20px;
+    }
+
+    .partner-list {
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 14px;
+    }
+
+    .partner-list {
+      flex-direction: column;
+      gap: 12px;
+      padding: 14px;
+    }
+
+    .partner-logo-card {
+      width: 100%;
+      min-height: 96px;
+      padding: 10px 18px;
+    }
+
+    .partner-logo {
+      height: 82px;
     }
 
     .footer {
