@@ -128,6 +128,48 @@
   </div>
 {/if}
 
+
+<svelte:head>
+  <title>AgriMama – Your Farming Assistant</title>
+  <meta
+    name="description"
+    content="AgriMama helps farmers access practical farming information and support."
+  />
+
+  <!-- Browser and mobile icons -->
+  <link rel="icon" href="/images/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" href="/images/favicon.png" />
+  <link rel="icon" type="image/svg+xml" href="/images/favicon.svg" />
+  <link rel="apple-touch-icon" href="/images/apple-touch-icon.png" />
+
+  <!-- Link previews for WhatsApp, Facebook, LinkedIn and other platforms -->
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://agrimama.org/" />
+  <meta property="og:title" content="AgriMama – Your Farming Assistant" />
+  <meta
+    property="og:description"
+    content="AgriMama helps farmers access practical farming information and support."
+  />
+  <meta
+    property="og:image"
+    content="https://agrimama.org/images/og-image.png"
+  />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+
+  <!-- Twitter / X link preview -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AgriMama – Your Farming Assistant" />
+  <meta
+    name="twitter:description"
+    content="AgriMama helps farmers access practical farming information and support."
+  />
+  <meta
+    name="twitter:image"
+    content="https://agrimama.org/images/og-image.png"
+  />
+</svelte:head>
+
 <style>
   .auth-loading {
     min-height: 100vh;
