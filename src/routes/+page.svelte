@@ -93,7 +93,6 @@
           />
           <div class="image-shade"></div>
           <div class="image-caption">
-            <span class="caption-mark">✳</span>
             <span>
               <strong>Rooted in your success</strong>
               <small>Growing stronger, together.</small>
@@ -102,7 +101,6 @@
         </div>
         <div class="visual-orbit orbit-one"></div>
         <div class="visual-orbit orbit-two"></div>
-        <div class="leaf-decoration" aria-hidden="true">✳</div>
       </div>
     </section>
 

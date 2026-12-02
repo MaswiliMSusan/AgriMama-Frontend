@@ -40,7 +40,11 @@
 
     const pathname = window.location.pathname;
 
-    // Public landing page: no authentication check required.
+    // Public routes do not require an authenticated session.
+    // This includes the login chooser and the separate farmer/admin login pages.
+    const isPublicRoute =
+      pathname === "/" || pathname === "/login" || pathname.startsWith("/login/");
+
     if (pathname === "/") {
       routeReady = true;
       return;
@@ -54,11 +58,11 @@
 
       const role = auth.user?.role;
 
-      // Login is public, but authenticated users go to their dashboard.
-      if (pathname === "/login") {
+      // Login routes are public, but authenticated users go to their dashboard.
+      if (isPublicRoute) {
         if (role) {
           await goto(getHomeRoute(role), {
-            replaceState: true,
+            replace: true,
           });
         }
         return;
@@ -67,7 +71,7 @@
       // Protect all dashboard routes.
       if (!role) {
         await goto("/login", {
-          replaceState: true,
+          replace: true,
         });
         return;
       }
@@ -75,7 +79,7 @@
       // Admin protection.
       if (pathname.startsWith("/admin") && role !== "admin") {
         await goto(getHomeRoute(role), {
-          replaceState: true,
+          replace: true,
         });
         return;
       }
@@ -83,7 +87,7 @@
       // Staff protection.
       if (pathname.startsWith("/staff") && role !== "staff") {
         await goto(getHomeRoute(role), {
-          replaceState: true,
+          replace: true,
         });
         return;
       }
@@ -91,16 +95,26 @@
       // Farmer protection.
       if (pathname.startsWith("/farmer") && role !== "farmer") {
         await goto(getHomeRoute(role), {
-          replaceState: true,
+          replace: true,
         });
         return;
       }
     } catch (error) {
-      console.error("Route protection failed:", error);
+      // A signed-out visitor may receive 401 from /auth/me.
+      // That is expected on public login routes, so do not redirect them away.
+      const currentPath = window.location.pathname;
+      const currentRouteIsPublic =
+        currentPath === "/" ||
+        currentPath === "/login" ||
+        currentPath.startsWith("/login/");
 
-      if (window.location.pathname !== "/") {
+      if (error?.status !== 401) {
+        console.error("Route protection failed:", error);
+      }
+
+      if (!currentRouteIsPublic) {
         await goto("/login", {
-          replaceState: true,
+          replace: true,
         });
       }
     } finally {
